@@ -1,0 +1,76 @@
+*1. Установить nginx*
+<pre><code class="bash"># apt-get install nginx nginx-full</code></pre>
+
+*2. Удаление дефолтного сайта*
+
+Удалить дефолтный сайт:
+<pre><code class="bash"># rm /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default</code></pre>
+
+*3. Общие настройки сервера*
+
+В файл /etc/nginx/nginx.conf добавить строки:
+<pre><code class="scheme">proxy_read_timeout 300s;
+proxy_send_timeout 300s;
+client_max_body_size 100m;
+fastcgi_buffers 8 16k;
+fastcgi_buffer_size 32k;</code></pre>
+
+*4. Создать необходимые папки*
+
+<pre><code class="bash"># mkdir -p /var/www/logs/nginx
+# chown -R www-data:www-data /var/www/</code></pre>
+
+*5. Создать виртуальный хост*
+
+В файл <code>/etc/nginx/sites-available/<hostname></code> поместить содержимое:
+
+<pre><code class="scheme">server {
+    listen 80;
+
+    server_name <hostname> www.<hostname>;
+
+    access_log /var/www/logs/nginx/<hostname>.access.log;
+    error_log /var/www/logs/nginx/<hostname>.error.log;
+
+    root /var/www/<hostname>/htdocs;
+
+    include /var/www/<hostname>/nginx.conf;
+    
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        fastcgi_pass unix:/var/run/php5-fpm-www-data.sock;
+        fastcgi_index index.php;
+        include fastcgi_params;
+    }
+
+    location ~* \.(gif|jpg|jpeg|png|tif|css|swf|js|flv|xml|mp3|ico|mp4|html|htm|pdf|wav|ogg|mpe?g|avi|wma|zip|gz|bz2?|rar|doc|docx|rtf|xls|xlsx|ppt|pptx|ods|odt|txt|eot|svg|ttf|woff)$ {
+        try_files $uri @backend;
+        access_log off;
+        log_not_found off;
+        expires  max;
+    }
+
+    location @backend {
+        fastcgi_pass unix:/var/run/php5-fpm.sock;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+    }
+
+    location ~ (/\.ht|\.hg|\.git|\.svn) {
+        deny all;
+    }
+}</code></pre>
+
+*6. Активировать сайт*
+
+<pre><code class="bash"># ln -s /etc/nginx/sites-available/<hostname> /etc/nginx/sites-enabled/<hostname>
+# service nginx restart</code></pre>
+
+*7. Ротация логов*
+
+Файл <code>/etc/logrotate.d/nginx</code> добавить к существующему пути через пробел путь <code>/var/www/logs/nginx/*.log</code>
+
+*Если после всего вышеперечисленного браузер показывает пустую страницу без записей в лог, при этом в качестве бекенда используется php5-fpm* - добавить в <code>/etc/nginx/fastcgi_params</code> строки:
+
+<pre><code class="scheme">fastcgi_param PATH_TRANSLATED $document_root$fastcgi_script_name;</code></pre>
