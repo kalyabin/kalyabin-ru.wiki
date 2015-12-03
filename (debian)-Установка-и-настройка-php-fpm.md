@@ -1,18 +1,24 @@
-*1. Установить php5-fpm*
+**1. Установить php5-fpm**
 
-<pre><code class="bash"># apt-get install php5-fpm</code></pre>
+```console
+apt-get install php5-fpm
+```
 
-*2. Создать необходимые папки*
+**2. Создать необходимые папки**
 
-<pre><code class="bash"># mkdir -p /var/www/<domain>/htdocs
-# mkdir -p /var/www/logs/php
-# mkdir -p /var/www/mod-tmp
-# chown -R www-data:www-data /var/www/</code></pre>
+```console
+mkdir -p /var/www/<domain>/htdocs
+mkdir -p /var/www/logs/php
+mkdir -p /var/www/mod-tmp
+chown -R www-data:www-data /var/www/
+```
 
-*3. Создать пул для пользователя www-data*
-В файл <code>/etc/php5/fpm/pool.d/www.conf</code> поместить содержимое:
+**3. Создать пул для пользователя www-data**
 
-<pre><code class="ini">[www-data]
+В файл `/etc/php5/fpm/pool.d/www.conf` поместить содержимое:
+
+```ini
+[www-data]
 user = www-data
 group = www-data
 listen = /var/run/php5-fpm.sock
@@ -37,17 +43,20 @@ php_admin_value[mbstring.internal_encoding] = "UTF-8"
 php_admin_value[post_max_size] = 256M
 php_admin_value[upload_max_filesize] = 256M
 php_admin_value[session.name] = <любая уникальная последовательность цифр и букв, начинаться должно только с буквы>
-</code></pre>
+```
 
-*4. Перезапустить php5-fpm*
+**4. Перезапустить php5-fpm**
 
-<pre><code source="bash"># service php5-fpm restart</code></pre>
+```console
+service php5-fpm restart
+```
 
-*5. Ротация логов*
+**5. Ротация логов**
 
-В файл <code>/etc/logrotate.d/php5-fpm</code> поместить содержимое:
+В файл `/etc/logrotate.d/php5-fpm` поместить содержимое:
 
-<pre><code source="scheme">/var/log/php5-fpm.log /var/www/logs/php/*.log {
+```
+/var/log/php5-fpm.log /var/www/logs/php/*.log {
     rotate 10
     daily
     compress
@@ -59,8 +68,11 @@ php_admin_value[session.name] = <любая уникальная последо�
     postrotate
         [ -s /var/run/php5-fpm.pid ] && kill -USR1 `cat /var/run/php5-fpm.pid`
     endscript
-}</code></pre>
+}
+```
 
-*Если после всего вышеперечисленного браузер показывает пустую страницу без записей в лог* - добавить в <code>/etc/nginx/fastcgi_params</code> строки:
+**Если после всего вышеперечисленного браузер показывает пустую страницу без записей в лог** - добавить в `/etc/nginx/fastcgi_params` строки:
 
-<pre><code class="bash">fastcgi_param PATH_TRANSLATED $document_root$fastcgi_script_name;</code></pre>
+```nginx
+fastcgi_param PATH_TRANSLATED $document_root$fastcgi_script_name;
+```
