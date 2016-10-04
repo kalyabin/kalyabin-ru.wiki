@@ -66,7 +66,7 @@ server {
         fastcgi_param SCRIPT_FILENAME $document_root/index.php;
     }
 
-    location ~ (/\.ht|\.hg|\.git|\.svn) {
+    location ~ (/\.ht|/\.hg|/\.git|/\.svn) {
         deny all;
     }
 }
